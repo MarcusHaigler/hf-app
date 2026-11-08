@@ -6,10 +6,11 @@ import mediapipe as mp
 from mediapipe.tasks import python
 from mediapipe.tasks.python import vision
 from multiprocessing import Lock, Value
-from assets.control_manager import Control_Manager
+from hf_app.controls.control_manager import Control_Manager
 from pathlib import Path
 
-MODEL_PATH = Path(__file__).resolve().parent / "mediapipe_hand-tflite-float" / "gesture_recognizer.task"
+PROJECT_ROOT = Path(__file__).resolve().parents[2]
+MODEL_PATH = PROJECT_ROOT / "models" / "gesture_recognizer.task"
 print(MODEL_PATH)
 
 class HandGestureDetector:
@@ -648,6 +649,10 @@ class HandGestureDetector:
             cap.release()
             stop_event.set()
 
-if __name__ == "__main__":
-    detector = HandGestureDetector(f'{MODEL_PATH}')
+def main():
+    detector = HandGestureDetector(str(MODEL_PATH))
     detector.run_camera_loop()
+
+
+if __name__ == "__main__":
+    main()
