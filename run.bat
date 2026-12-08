@@ -5,13 +5,13 @@ cd /d "%~dp0"
 if not exist ".venv\Scripts\python.exe" (
     where python >nul 2>nul
     if errorlevel 1 (
-        echo Python 3.13 is required. Install it and ensure "python" is on PATH.
+        echo Python 3.13 or newer is required. Install it and ensure "python" is on PATH.
         exit /b 1
     )
 
-    python -c "import sys; sys.exit(0 if sys.version_info[:2] == (3, 13) else 1)" >nul 2>nul
+    python -c "import sys; sys.exit(0 if sys.version_info >= (3, 13) else 1)" >nul 2>nul
     if errorlevel 1 (
-        echo Python 3.13 is required. Select Python 3.13 as the "python" command.
+        echo Python 3.13 or newer is required. Select a supported Python version as the "python" command.
         exit /b 1
     )
 
@@ -22,9 +22,9 @@ if not exist ".venv\Scripts\python.exe" (
     )
 )
 
-".venv\Scripts\python.exe" -c "import sys; sys.exit(0 if sys.version_info[:2] == (3, 13) else 1)" >nul 2>nul
+".venv\Scripts\python.exe" -c "import sys; sys.exit(0 if sys.version_info >= (3, 13) else 1)" >nul 2>nul
 if errorlevel 1 (
-    echo The project environment must use Python 3.13.
+    echo The project environment must use Python 3.13 or newer.
     exit /b 1
 )
 
