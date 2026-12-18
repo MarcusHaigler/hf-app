@@ -176,6 +176,7 @@ class HandGestureDetector:
         border_color = {
             'neutral': (0, 255, 0),
             'cursor': (255, 255, 0),
+            'media': (0, 0, 255)
         }.get(mode, (255, 255, 255))
 
         cv2.circle(image, border_state["center"], border_state["radius"], border_color, 2)
@@ -374,6 +375,7 @@ class HandGestureDetector:
                     border_color = {
                         'neutral': (0, 255, 0),
                         'cursor': (255, 255, 0),
+                        'media': (0, 0, 255),
                     }.get(mode, (255, 255, 255))
                     cv2.circle(image, border_state["center"], border_state["radius"], border_color, 2)
                     cv2.circle(image, border_state["outer_center"], border_state["outer_radius"], border_color, 1)
@@ -588,6 +590,8 @@ class HandGestureDetector:
                 return "green"
             elif self.backend_controls.active_mode_name() == "cursor":
                     return 'blue'
+            elif self.backend_controls.active_mode_name() == "media":
+                return "red"
         else:
             return "white"
 

@@ -18,7 +18,8 @@ class NeutralMode(ControlHelper):
         # map a recognized gesture sequence to the action it should trigger
         self.neutral_state_mapping = {
             (("Open_Palm", None), ("Closed_Fist", None), ("Open_Palm", None)): self.activate_border,
-            (('Open_Palm', None), ('Closed_Fist', None), ('Closed_Fist', 'up')) : self.activate_cursor_mode
+            (('Open_Palm', None), ('Closed_Fist', None), ('Closed_Fist', 'up')) : self.activate_cursor_mode,
+            (('Open_Palm', None), ('Closed_Fist', None), ('Closed_Fist', 'down')) : self.activate_media_mode,
         }
 
     def dummy_call(self):
@@ -66,7 +67,6 @@ class NeutralMode(ControlHelper):
     def activate_media_mode(self):
         '''
         activate the media mode
-
-        prolly have to use a set_mode call
         '''
+        
         self.set_mode('media')

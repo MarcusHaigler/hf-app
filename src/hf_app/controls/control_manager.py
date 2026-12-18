@@ -1,13 +1,16 @@
 import multiprocessing as mp
-from .neutral import NeutralMode
-from.cursor import CursorMode
 from ctypes import c_int
+from .neutral import NeutralMode
+from .cursor import CursorMode
+from .media import MediaMode
 
 NEUTRAL_MODE = 0
 CURSOR_MODE = 1
+MEDIA_MODE = 2
 MODE_IDS = {
-    'neutral': NEUTRAL_MODE,
-    'cursor': CURSOR_MODE,
+    "neutral": NEUTRAL_MODE,
+    "cursor": CURSOR_MODE,
+    "media": MEDIA_MODE,
 }
 MODE_NAMES = {mode_id: name for name, mode_id in MODE_IDS.items()}
 
@@ -28,10 +31,12 @@ class Control_Manager:
         # create control class objects here
         self.neutral_mode = NeutralMode(self.control_target_flag, self.control_target_lock, self.incoming_queue)
         self.cursor_mode = CursorMode(self.control_target_flag, self.control_target_lock, self.incoming_queue)
+        self.media_mode = MediaMode(self.control_target_flag, self.control_target_lock, self.incoming_queue)
 
         self.active_control_mappings = {
-            'neutral' :self.neutral_mode.neutral_consumer,
-            'cursor' : self.cursor_mode.cursor_consumer
+            "neutral": self.neutral_mode.neutral_consumer,
+            "cursor": self.cursor_mode.cursor_consumer,
+            "media": self.media_mode.media_consumer,
         }
 
         self.active_control_mode = mp.Value(c_int, NEUTRAL_MODE)
@@ -76,6 +81,8 @@ class Control_Manager:
                     else:
                         if new_mode == 'cursor':
                             self.cursor_mode.reset_sequence()
+                        elif new_mode == 'media':
+                            self.media_mode.reset_sequence()
                         self.active_control_mode.value = MODE_IDS[new_mode]
                         print(f'control mode set to {new_mode}')
 

@@ -80,8 +80,4 @@ class ControlHelper:
         '''
         # Convert the incoming value into the tuple key used by the mapping.
         action = mapping.get(tuple(value))
-        # If a matching callback exists, call it and return success.
-        if action is not False:
-            return action
-        # If no mapping entry exists, report that nothing happened.
-        return False
+        return action

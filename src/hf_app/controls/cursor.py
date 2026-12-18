@@ -1,5 +1,7 @@
 from .control_helper import ControlHelper
 from pynput import mouse
+import threading
+import time
 
 class CursorMode(ControlHelper):
     '''
@@ -16,6 +18,10 @@ class CursorMode(ControlHelper):
         self.a = None
         self.b = None
         self.curr_cursor_sequence = [self.a, self.b]
+        
+        self.autoscroll, self.scroll_dir = False, None
+        self.scroll_lock = threading.Lock()
+        self.scroll_thread = None
 
         self.cursor_gesture_sequence_mappings = {
             (('Open_Palm', None), ('Closed_Fist', None)) : self.activate_border
@@ -27,8 +33,21 @@ class CursorMode(ControlHelper):
             (('Pointing_Up', None), ('Pointing_Up', 'left')) : self.double_left_click,
             (('Closed_Fist', None),('Thumb_Up', None)) : self.left_click,
             (('Closed_Fist', None),('Thumb_Down', None)) : self.right_click,
-            (('Pointing_Up', None), ('Pointing_Up', 'up')) : self.activate_neutral_control_mode
+            (('Pointing_Up', None), ('Pointing_Up', 'down')) : self.activate_neutral_control_mode,
         }
+
+    def __getstate__(self):
+        state = self.__dict__.copy()
+        state["scroll_thread"] = None
+        state["scroll_lock"] = None
+        state["autoscroll"] = False
+        state["scroll_dir"] = None
+        return state
+
+    def __setstate__(self, state):
+        self.__dict__.update(state)
+        self.scroll_lock = threading.Lock()
+        self.scroll_thread = None
 
     def cursor_consumer(self, gesture, direction=None, border_flag=False):
         '''
@@ -72,33 +91,61 @@ class CursorMode(ControlHelper):
 
     def reset_sequence(self):
         """Clear gesture history when cursor mode is entered again."""
+        self.stop_autoscroll()
         self.last_message = None, None
         self.last_sequence = None
         self.a = None
         self.b = None
         self.curr_cursor_sequence[:] = [None, None]
 
+    def activate_neutral_control_mode(self):
+        self.stop_autoscroll()
+        super().activate_neutral_control_mode()
+        
     def scroll_down(self):
         '''
-        scroll down on the active window
+        toggle auto-scroll down on the active window
         '''
 
-        mouse.Controller().scroll(0, 3)
-        print('scroll down called')
+        self.toggle_autoscroll('down')
 
     def scroll_up(self):
         '''
-        scroll up on the active window
+        toggle auto-scroll up on the active window
         '''
 
-        mouse.Controller().scroll(0, -3)
-        print('scroll up called')
+        self.toggle_autoscroll('up')
+
+    def toggle_autoscroll(self, direction):
+        with self.scroll_lock:
+            if self.autoscroll:
+                self.autoscroll = False
+                self.scroll_dir = None
+                return
+
+            self.autoscroll = True
+            self.scroll_dir = direction
+
+            should_start = self.scroll_thread is None or not self.scroll_thread.is_alive()
+
+        if should_start:
+            self.scroll_thread = threading.Thread(
+                target=self._scroll_loop,
+                daemon=True,
+            )
+            self.scroll_thread.start()
+
+    def stop_autoscroll(self):
+        with self.scroll_lock:
+            self.autoscroll = False
+            self.scroll_dir = None
 
     def double_left_click(self):
         '''
         double click at the cursor's position
         '''
 
+        self.stop_autoscroll()
         mouse.Controller().click(mouse.Button.left, 2)
         print('left click called')
 
@@ -106,6 +153,8 @@ class CursorMode(ControlHelper):
         '''
         function to perform a right click
         '''
+
+        self.stop_autoscroll()
         mouse.Controller().click(mouse.Button.right, 1)
         print('right click called')
 
@@ -113,11 +162,11 @@ class CursorMode(ControlHelper):
         '''
         function to perform a left click
         '''
+        self.stop_autoscroll()
         mouse.Controller().click(mouse.Button.left, 1)
         print('left click called')
 
     def update_cursor_sequence(self, new_val, new_direction=None):
-
         """
         Shift the existing gestures
         """
@@ -134,11 +183,11 @@ class CursorMode(ControlHelper):
         if direction == None:
             return
 
+        self.stop_autoscroll()
+
         direction_mapping = {
             
         }
-
-
 
         if direction == 'up':
            mouse.Controller().move(0, -5)
@@ -163,4 +212,21 @@ class CursorMode(ControlHelper):
             return
 
         print(f'mouse moving in {direction}')
-        
+
+    def _scroll_loop(self):
+        controller = mouse.Controller()
+
+        try:
+            while True:
+                with self.scroll_lock:
+                    if not self.autoscroll:
+                        break
+
+                    if self.scroll_dir == "up":
+                        controller.scroll(0, -0.05)
+                    elif self.scroll_dir == "down":
+                        controller.scroll(0, 0.05)
+
+                time.sleep(0.1)
+        finally:
+            self.stop_autoscroll()
